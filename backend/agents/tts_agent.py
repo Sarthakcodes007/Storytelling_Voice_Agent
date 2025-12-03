@@ -46,11 +46,12 @@ class TTSAgent:
         self,
         text: str,
         output_file: str = "audio.mp3",
-        voice_id: str = "en-US-matthew",
+        voice_id: str = "en-US-natalie",
         model: str = "FALCON",
         sample_rate: int = 24000,
         channel_type: str = "MONO",
         on_chunk: Optional[Callable[[bytes], None]] = None,
+        speed: float = 1.4,
     ) -> Path:
         """
         Stream TTS from Murf (or use gTTS fallback) and write to output_file.
@@ -61,7 +62,7 @@ class TTSAgent:
         if self.use_murf:
             logger.info("Attempting Murf TTS...")
             try:
-                result = self._synthesize_murf(text, output_file, voice_id, model, sample_rate, channel_type, on_chunk)
+                result = self._synthesize_murf(text, output_file, voice_id, model, sample_rate, channel_type, on_chunk, speed)
                 logger.info(f"Murf TTS succeeded: {result}")
                 return result
             except Exception as e:
@@ -69,9 +70,9 @@ class TTSAgent:
                 logger.info("Falling back to gTTS...")
         else:
             logger.info("Murf key not available, using gTTS...")
-        
+
         # Fallback to gTTS
-        result = self._synthesize_gtts(text, output_file)
+        result = self._synthesize_gtts(text, output_file, speed)
         logger.info(f"gTTS completed: {result}")
         return result
     
@@ -83,7 +84,8 @@ class TTSAgent:
         model: str,
         sample_rate: int,
         channel_type: str,
-        on_chunk: Optional[Callable[[bytes], None]]
+        on_chunk: Optional[Callable[[bytes], None]],
+        speed: float = 1.0
     ) -> Path:
         """Synthesize using Murf AI Streaming"""
         headers = {"api-key": self.api_key, "Content-Type": "application/json"}
@@ -95,6 +97,7 @@ class TTSAgent:
             "format": "MP3",
             "sampleRate": sample_rate,
             "channelType": channel_type,
+            "speed": speed,
         }
 
         logger.info("Sending TTS request to Murf...")
@@ -121,20 +124,27 @@ class TTSAgent:
         logger.info(f"Murf TTS audio saved at {output_path.resolve()}")
         return output_path
     
-    def _synthesize_gtts(self, text: str, output_file: str) -> Path:
+    def _synthesize_gtts(self, text: str, output_file: str, speed: float = 1.0) -> Path:
         """Fallback: synthesize using gTTS (Google Text-to-Speech)"""
         try:
             from gtts import gTTS
-            
-            logger.info(f"Synthesizing with gTTS: '{text[:50]}...'")
-            
+            import pydub
+
+            logger.info(f"Synthesizing with gTTS: '{text[:50]}...' at speed {speed}")
+
             tts = gTTS(text=text, lang='en', slow=False)
             output_path = Path(output_file)
             tts.save(str(output_path))
-            
+
+            # Speed up audio using pydub if speed != 1.0
+            if speed != 1.0:
+                sound = pydub.AudioSegment.from_file(str(output_path))
+                faster = sound.speedup(playback_speed=speed)
+                faster.export(str(output_path), format="mp3")
+
             logger.info(f"gTTS audio saved at {output_path.resolve()}")
             return output_path
-            
+
         except Exception as e:
             logger.exception("gTTS synthesis failed")
             raise RuntimeError(f"All TTS methods failed: {e}")

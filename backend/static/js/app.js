@@ -8,6 +8,8 @@ class VoiceAssistant {
         this.audioContext = null;
         this.isRecording = false;
         this.audioChunks = [];
+        this.currentSessionId = null;
+        this.conversationSessions = {};
 
         this.initializeElements();
         this.connectSocket();
@@ -25,9 +27,53 @@ class VoiceAssistant {
         this.messagesContainer = document.getElementById('messages');
         this.waveformCanvas = document.getElementById('waveform');
         this.waveformCtx = this.waveformCanvas.getContext('2d');
+        this.chatHistoryList = document.getElementById('chat-history');
+        this.textInput = document.getElementById('text-input');
+        this.sendButton = document.getElementById('send-button');
 
         // Remove welcome message when first message arrives
         this.welcomeMessageRemoved = false;
+
+        console.log('✓ Elements initialized');
+    }
+
+    setupEventListeners() {
+        // Mic button click handler
+        this.micButton.addEventListener('click', () => {
+            if (this.isRecording) {
+                this.stopRecording();
+            } else {
+                this.startRecording();
+            }
+        });
+
+        // Send button click
+        this.sendButton.addEventListener('click', () => {
+            const query = this.textInput.value.trim();
+            if (query) {
+                this.addMessage('user', query);
+                this.socket.emit('text_query', { text: query });
+                this.textInput.value = '';
+            }
+        });
+
+        // Enter key in text input
+        this.textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                this.sendButton.click();
+            }
+        });
+
+        // Quick recipe buttons
+        document.querySelectorAll('.action-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const query = btn.getAttribute('data-text');
+                if (query) {
+                    this.textInput.value = query;
+                    this.sendButton.click();
+                }
+            });
+        });
     }
 
     connectSocket() {
@@ -244,7 +290,52 @@ class VoiceAssistant {
 
         const contentDiv = document.createElement('div');
         contentDiv.className = 'message-content';
-        contentDiv.textContent = text;
+
+        // Parse Markdown for assistant messages
+        if (sender === 'assistant') {
+            // Configure marked options
+            if (typeof marked !== 'undefined') {
+                marked.setOptions({
+                    breaks: true,  // Enable line breaks
+                    gfm: true      // Enable GitHub Flavored Markdown
+                });
+
+                // Parse Markdown
+                contentDiv.innerHTML = marked.parse(text);
+
+                // Add custom styling for recipe sections
+                const headers = contentDiv.querySelectorAll('strong');
+                headers.forEach(header => {
+                    const headerText = header.textContent.toLowerCase();
+
+                    if (headerText.includes('ingredient')) {
+                        header.innerHTML = '🛒 ' + header.textContent;
+                        header.classList.add('section-header', 'ingredients-header');
+
+                        // Style the list after the header
+                        let next = header.parentElement.nextElementSibling;
+                        if (next && next.tagName === 'UL') {
+                            next.classList.add('ingredients-list');
+                        }
+                    } else if (headerText.includes('step') || headerText.includes('instruction')) {
+                        header.innerHTML = '👩‍🍳 ' + header.textContent;
+                        header.classList.add('section-header', 'steps-header');
+
+                        // Style the list after the header
+                        let next = header.parentElement.nextElementSibling;
+                        if (next && next.tagName === 'OL') {
+                            next.classList.add('steps-list');
+                        }
+                    }
+                });
+            } else {
+                // Fallback if marked isn't loaded
+                contentDiv.textContent = text;
+            }
+        } else {
+            // For user messages, use plain text
+            contentDiv.textContent = text;
+        }
 
         messageDiv.appendChild(contentDiv);
         this.messagesContainer.appendChild(messageDiv);

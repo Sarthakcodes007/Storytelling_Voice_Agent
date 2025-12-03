@@ -4,23 +4,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Cooking Assistant - Powered by Gemini</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <title>CulineAI - Smart Cooking Assistant</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 
 <body>
     <div class="app-container">
-        <!-- Sidebar -->
+        <!-- Left Sidebar -->
         <aside class="sidebar">
             <div class="brand">
                 <div class="brand-icon">👨‍🍳</div>
                 <div class="brand-text">
-                    <h2>AI Chef</h2>
-                    <p>Your Cooking Assistant</p>
+                    <h2>CulineAI</h2>
+                    <p>Smart Cooking</p>
                 </div>
             </div>
 
@@ -53,17 +55,17 @@
                     <span id="status-dot-sidebar" class="dot"></span>
                     <span id="status-text-sidebar">Initializing...</span>
                 </div>
-                <p class="powered-by">Powered by Gemini 2.0</p>
+                <p class="powered-by">AI-Powered Recipes</p>
             </div>
         </aside>
 
-        <!-- Main Content -->
+        <!-- Center Main Chat Area -->
         <main class="main-content">
             <!-- Header -->
             <header class="top-bar">
                 <div class="header-left">
-                    <h1>Voice Cooking Assistant</h1>
-                    <p class="subtitle">Ask me anything about cooking!</p>
+                    <h1>🍽️ CulineAI</h1>
+                    <p class="subtitle">Your intelligent culinary companion</p>
                 </div>
                 <div class="header-right">
                     <div class="connection-status">
@@ -73,38 +75,65 @@
                 </div>
             </header>
 
-            <!-- Chat Area -->
-            <div class="chat-area">
-                <div id="messages" class="messages-container">
-                    <div class="welcome-message">
-                        <div class="welcome-icon">👋</div>
-                        <h2>Welcome to AI Cooking Assistant!</h2>
-                        <p>Click the microphone to speak, type your question below, or use the quick recipe buttons on
-                            the left.</p>
+            <!-- Chat Container -->
+            <div class="chat-container">
+                <!-- Chat Area -->
+                <div class="chat-area">
+                    <div id="messages" class="messages-container">
+                        <div class="welcome-message">
+                            <div class="welcome-icon">👨‍🍳</div>
+                            <h2>Welcome to CulineAI!</h2>
+                            <p>Ask me about recipes, cooking tips, techniques, and more. Use your voice or type below!
+                            </p>
+                            <div class="welcome-features">
+                                <div class="feature">
+                                    <span>🎤</span>
+                                    <p>Voice Input</p>
+                                </div>
+                                <div class="feature">
+                                    <span>⌨️</span>
+                                    <p>Text Input</p>
+                                </div>
+                                <div class="feature">
+                                    <span>🎯</span>
+                                    <p>Quick Recipes</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
+
+                <!-- Right Sidebar - Chat History -->
+                <aside class="chat-history-sidebar">
+                    <div class="history-header">
+                        <h3>📜 Chat History</h3>
+                    </div>
+                    <div id="chat-history" class="history-list">
+                        <p class="empty-history">No messages yet</p>
+                    </div>
+                </aside>
             </div>
 
             <!-- Input Area -->
             <div class="input-area">
                 <div class="waveform-section">
-                    <canvas id="waveform" width="800" height="60"></canvas>
+                    <canvas id="waveform" width="1000" height="50"></canvas>
                 </div>
 
-                <div class="controls-section">
-                    <button id="mic-button" class="mic-btn" disabled>
-                        <svg class="mic-icon" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
-                            <path
-                                d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
-                        </svg>
-                    </button>
-                    <p id="mic-status" class="mic-status-text">Click microphone to start</p>
-                </div>
+                <div class="control-panel">
+                    <div class="mic-section">
+                        <button id="mic-button" class="mic-btn" disabled>
+                            <svg class="mic-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                    d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                                <path
+                                    d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                            </svg>
+                        </button>
+                        <p id="mic-status" class="mic-status-text">🎤 Click to speak</p>
+                    </div>
 
-                <div class="text-input-section">
-                    <p class="or-divider">or type your question</p>
-                    <div class="text-input-container">
+                    <div class="input-group">
                         <input type="text" id="text-input" class="text-input" placeholder="Ask a cooking question..."
                             autocomplete="off" />
                         <button id="send-button" class="send-btn">

@@ -12,6 +12,10 @@ import os
 import asyncio
 import base64
 from pathlib import Path
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 from agents.asr_agent import ASRAgent
 from agents.llm_agent import LLMAgent
@@ -80,68 +84,69 @@ def init_agents():
 def on_transcript_received(transcript: str, formatted: bool, metadata: dict):
     """Callback when ASR produces a transcript"""
     logger.info(f"Transcript (formatted={formatted}): {transcript}")
-    
-    # Send transcript to client for display
-    socketio.emit('transcript', {
-        'text': transcript,
-        'formatted': formatted
-    })
-    
-    # Only process FORMATTED transcripts (complete sentences) to avoid partial statements
+
+    # Only process and display fully formatted transcripts (complete sentences)
     if not formatted:
         logger.debug("Skipping partial transcript, waiting for formatted version")
         return
-    
+
+    # Send transcript to client for display
+    socketio.emit('transcript', {
+        'text': transcript,
+        'formatted': True
+    })
+
     # Add to conversation state
     conversation_state.append_user(transcript)
-    
+
     # Generate LLM response
     try:
         logger.info("=" * 50)
         logger.info(f"Processing user input: {transcript}")
         logger.info("=" * 50)
-        
+
         if not llm_agent:
             logger.error("LLM agent is None!")
             socketio.emit('assistant_reply', {'text': "Sorry, the AI is not initialized. Please check the logs."})
             return
-        
+
         logger.info("Calling Gemini LLM...")
         context = conversation_state.as_messages()
         logger.info(f"Context has {len(context)} messages")
-        
+
         response = llm_agent.generate_response(transcript, context=context)
         logger.info(f"LLM Response received: {response}")
-        
+
         if not response or len(response.strip()) == 0:
             logger.error("Empty response from LLM!")
             response = "I didn't quite understand that. Could you rephrase your question?"
-        
+
         conversation_state.append_assistant(response)
-        
+
         # Send response to client
         logger.info("Sending response to client...")
         socketio.emit('assistant_reply', {'text': response})
-        
+
         # Generate TTS
         if not tts_agent:
             logger.warning("TTS agent is None - skipping audio generation")
             return
-            
+
         logger.info("Starting TTS generation...")
         import time
         audio_filename = f"response_{int(time.time())}.mp3"
         audio_path = f"static/audio/{audio_filename}"
-        
+
         logger.info(f"TTS output path: {audio_path}")
-        tts_agent.synthesize_to_file(response, audio_path)
-        
+        # Increase TTS speed by passing a faster rate (see tts_agent.py patch)
+        tts_agent.synthesize_to_file(response, audio_path, speed=1.4)
+
         # Send audio URL to client
         audio_url = f'/audio/{audio_filename}'
         logger.info(f"Sending audio URL to client: {audio_url}")
         socketio.emit('tts_audio', {'url': audio_url})
         logger.info("TTS audio sent successfully")
-        
+
     except Exception as e:
         logger.exception("=" * 50)
         logger.exception(f"CRITICAL ERROR processing transcript: {e}")
@@ -201,6 +206,17 @@ def handle_disconnect():
             asr_agent.stop()
         except Exception as e:
             logger.exception("Error stopping ASR")
+
+    # Clear audio folder
+    try:
+        audio_dir = Path("static/audio")
+        if audio_dir.exists():
+            for file in audio_dir.glob("*"):
+                if file.is_file():
+                    file.unlink()
+            logger.info("Cleared static/audio folder")
+    except Exception as e:
+        logger.exception("Error clearing audio folder")
 
 
 @socketio.on('audio_data')
