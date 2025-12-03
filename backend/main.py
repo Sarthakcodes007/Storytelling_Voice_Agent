@@ -42,6 +42,7 @@ asr_agent = None
 llm_agent = None
 tts_agent = None
 conversation_state = ConversationState()
+current_voice_id = "en-US-natalie"  # Default voice
 
 # Ensure directories exist
 Path("static/audio").mkdir(parents=True, exist_ok=True)
@@ -139,7 +140,8 @@ def on_transcript_received(transcript: str, formatted: bool, metadata: dict):
 
         logger.info(f"TTS output path: {audio_path}")
         # Increase TTS speed by passing a faster rate (see tts_agent.py patch)
-        tts_agent.synthesize_to_file(response, audio_path, speed=1.4)
+        # Use the globally selected voice ID
+        tts_agent.synthesize_to_file(response, audio_path, voice_id=current_voice_id, speed=1.4)
 
         # Send audio URL to client
         audio_url = f'/audio/{audio_filename}'
@@ -242,6 +244,17 @@ def handle_user_message(data):
     
     # Trigger the same flow as transcript
     on_transcript_received(text, True, {})
+
+
+@socketio.on('set_voice')
+def handle_set_voice(data):
+    """Handle voice selection change"""
+    global current_voice_id
+    voice_id = data.get('voice_id')
+    if voice_id:
+        current_voice_id = voice_id
+        logger.info(f"Voice changed to: {current_voice_id}")
+        emit('status', {'message': f'Voice changed to {voice_id}'})
 
 
 # ==================== Main ====================

@@ -1,0 +1,57 @@
+# Add this handler to main.py after the handle_user_message function (around line 245)
+
+@socketio.on('text_query')
+def handle_text_query(data):
+    """Handle text query with voice selection"""
+    user_query = data.get('text', '').strip()
+    voice_id = data.get('voice_id', 'en-US-natalie')  # Get voice from frontend
+    
+    if not user_query:
+        emit('error', {'message': 'Empty query'})
+        return
+    
+    logger.info(f"📝 Text query: '{user_query}' | 🎙️ Voice: {voice_id}")
+    
+    init_agents()
+    
+    if not llm_agent:
+        emit('error', {'message': 'AI not initialized'})
+        return
+    
+    try:
+        # Get conversation context
+        context = conversation_state.get_context()
+        
+        # Generate LLM response
+        response_text = llm_agent.generate_response(user_query, context=context)
+        conversation_state.add_message('user', user_query)
+        conversation_state.add_message('assistant', response_text)
+        
+        # Send text response
+        emit('assistant_response', {'type': 'text', 'content': response_text})
+        logger.info("✓ Text response sent")
+        
+        # Generate TTS audio with SELECTED VOICE
+        if tts_agent and response_text:
+            try:
+                import time
+                audio_filename = f"response_{int(time.time())}.mp3"
+                audio_path = f"static/audio/{audio_filename}"
+                
+                # THIS IS THE KEY: Pass voice_id to TTS!
+                tts_agent.synthesize_to_file(
+                    response_text, 
+                    audio_path, 
+                    voice_id=voice_id,  # Use selected voice (matthew or natalie)
+                    speed=1.4
+                )
+                
+                audio_url = f'/audio/{audio_filename}'
+                logger.info(f"🔊 TTS generated with {voice_id}: {audio_url}")
+                socketio.emit('tts_audio', {'url': audio_url})
+            except Exception as e:
+                logger.exception("TTS failed")
+        
+    except Exception as e:
+        logger.exception("Error in text_query handler")
+        emit('error', {'message': str(e)})

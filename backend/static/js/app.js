@@ -37,44 +37,7 @@ class VoiceAssistant {
         console.log('✓ Elements initialized');
     }
 
-    setupEventListeners() {
-        // Mic button click handler
-        this.micButton.addEventListener('click', () => {
-            if (this.isRecording) {
-                this.stopRecording();
-            } else {
-                this.startRecording();
-            }
-        });
-
-        // Send button click
-        this.sendButton.addEventListener('click', () => {
-            const query = this.textInput.value.trim();
-            if (query) {
-                this.addMessage('user', query);
-                this.socket.emit('text_query', { text: query });
-                this.textInput.value = '';
-            }
-        });
-
-        // Enter key in text input
-        this.textInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                this.sendButton.click();
-            }
-        });
-
-        // Quick recipe buttons
-        document.querySelectorAll('.action-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const query = btn.getAttribute('data-text');
-                if (query) {
-                    this.textInput.value = query;
-                    this.sendButton.click();
-                }
-            });
-        });
-    }
+    // setupEventListeners moved to later in the class to avoid duplication
 
     connectSocket() {
         console.log('Initializing Socket.IO connection...');
@@ -135,6 +98,16 @@ class VoiceAssistant {
                 this.startRecording();
             }
         });
+
+        // Voice selection handler
+        const voiceSelect = document.getElementById('voice-gender');
+        if (voiceSelect) {
+            voiceSelect.addEventListener('change', (e) => {
+                const voiceId = e.target.value;
+                console.log('Voice changed to:', voiceId);
+                this.socket.emit('set_voice', { voice_id: voiceId });
+            });
+        }
 
         // Quick action buttons
         document.querySelectorAll('.action-btn').forEach(btn => {
