@@ -99,5 +99,6 @@ voice-cooking-assistant/
 
 ## 📝 Notes
 
-*   **Murf Falcon TTS**: This project is specifically optimized to use Murf's Falcon model for the best voice experience. If the Murf API key is missing or invalid, the system will fallback to `gTTS` (Google Text-to-Speech), which is functional but less natural.
+*   **Murf Falcon TTS**: This project exclusively uses **Murf's Falcon model** for the best voice experience. A valid Murf API key is required.
+*   **AssemblyAI ASR**: **AssemblyAI** is used for all real-time Speech-to-Text processing.
 *   **Microphone**: A working microphone is required for voice interaction.
