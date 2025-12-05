@@ -71,8 +71,9 @@ class TTSAgent:
         else:
             logger.info("Murf key not available, using gTTS...")
 
-        # Fallback to gTTS
-        result = self._synthesize_gtts(text, output_file, speed)
+        # Fallback to gTTS - determine language from voice_id
+        gtts_lang = 'hi' if voice_id.startswith("hi-IN") else 'en'
+        result = self._synthesize_gtts(text, output_file, speed, lang=gtts_lang)
         logger.info(f"gTTS completed: {result}")
         return result
     
@@ -88,11 +89,19 @@ class TTSAgent:
         speed: float = 1.0
     ) -> Path:
         """Synthesize using Murf AI Streaming"""
+        # Determine locale based on voice_id
+        if voice_id.startswith("hi-IN"):
+            locale = "hi-IN"
+        else:
+            locale = "en-US"
+        
+        logger.info(f"Using locale: {locale} for voice: {voice_id}")
+        
         headers = {"api-key": self.api_key, "Content-Type": "application/json"}
         payload = {
             "voice_id": voice_id,
             "text": text,
-            "multi_native_locale": "en-US",
+            "multi_native_locale": locale,
             "model": model,
             "format": "MP3",
             "sampleRate": sample_rate,
@@ -124,15 +133,15 @@ class TTSAgent:
         logger.info(f"Murf TTS audio saved at {output_path.resolve()}")
         return output_path
     
-    def _synthesize_gtts(self, text: str, output_file: str, speed: float = 1.0) -> Path:
+    def _synthesize_gtts(self, text: str, output_file: str, speed: float = 1.0, lang: str = 'en') -> Path:
         """Fallback: synthesize using gTTS (Google Text-to-Speech)"""
         try:
             from gtts import gTTS
             import pydub
 
-            logger.info(f"Synthesizing with gTTS: '{text[:50]}...' at speed {speed}")
+            logger.info(f"Synthesizing with gTTS: '{text[:50]}...' at speed {speed}, lang={lang}")
 
-            tts = gTTS(text=text, lang='en', slow=False)
+            tts = gTTS(text=text, lang=lang, slow=False)
             output_path = Path(output_file)
             tts.save(str(output_path))
 

@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CulineAI - Smart Cooking Assistant</title>
+    <title>StoryWeaver - Interactive Voice Storyteller</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
@@ -16,37 +16,51 @@
 
 <body>
     <div class="app-container">
+        <!-- Animated Background -->
+        <div class="magical-bg">
+            <div class="stars"></div>
+            <div class="twinkling"></div>
+        </div>
+
         <!-- Left Sidebar -->
         <aside class="sidebar">
             <div class="brand">
-                <div class="brand-icon">👨‍🍳</div>
+                <div class="brand-icon">✨</div>
                 <div class="brand-text">
-                    <h2>CulineAI</h2>
-                    <p>Smart Cooking</p>
+                    <h2>StoryWeaver</h2>
+                    <p>Voice Storyteller</p>
                 </div>
             </div>
 
             <nav class="quick-actions">
-                <h3>Quick Recipes</h3>
-                <button class="action-btn" data-text="How do I make scrambled eggs?">
-                    <span class="emoji">🍳</span>
-                    <span>Scrambled Eggs</span>
+                <h3>Story Ideas</h3>
+                <button class="action-btn" data-text="Tell me an adventure story about a brave explorer">
+                    <span class="emoji">⚔️</span>
+                    <span>Adventure</span>
                 </button>
-                <button class="action-btn" data-text="How do I cook perfect rice?">
-                    <span class="emoji">🍚</span>
-                    <span>Perfect Rice</span>
+                <button class="action-btn" data-text="Tell me a fairy tale about a magical kingdom">
+                    <span class="emoji">🏰</span>
+                    <span>Fairy Tale</span>
                 </button>
-                <button class="action-btn" data-text="How do I bake a chocolate cake?">
-                    <span class="emoji">🎂</span>
-                    <span>Chocolate Cake</span>
+                <button class="action-btn" data-text="Tell me a mystery story with a detective">
+                    <span class="emoji">🔍</span>
+                    <span>Mystery</span>
                 </button>
-                <button class="action-btn" data-text="How do I make pasta carbonara?">
-                    <span class="emoji">🍝</span>
-                    <span>Pasta Carbonara</span>
+                <button class="action-btn" data-text="Tell me a bedtime story about friendly animals">
+                    <span class="emoji">🌙</span>
+                    <span>Bedtime Story</span>
                 </button>
-                <button class="action-btn" data-text="How do I make pizza?">
-                    <span class="emoji">🍕</span>
-                    <span>Pizza</span>
+                <button class="action-btn" data-text="Tell me a funny story that will make me laugh">
+                    <span class="emoji">😄</span>
+                    <span>Comedy</span>
+                </button>
+                <button class="action-btn" data-text="Tell me a space adventure with aliens">
+                    <span class="emoji">🚀</span>
+                    <span>Sci-Fi</span>
+                </button>
+                <button class="action-btn" data-text="Tell me a story about dragons and wizards">
+                    <span class="emoji">🐉</span>
+                    <span>Fantasy</span>
                 </button>
             </nav>
 
@@ -55,7 +69,7 @@
                     <span id="status-dot-sidebar" class="dot"></span>
                     <span id="status-text-sidebar">Initializing...</span>
                 </div>
-                <p class="powered-by">AI-Powered Recipes</p>
+                <p class="powered-by">✨ AI-Powered Stories</p>
             </div>
         </aside>
 
@@ -64,14 +78,20 @@
             <!-- Header -->
             <header class="top-bar">
                 <div class="header-left">
-                    <h1>🍽️ CulineAI</h1>
-                    <p class="subtitle">Your intelligent culinary companion</p>
+                    <h1>📖 StoryWeaver</h1>
+                    <p class="subtitle">Your interactive voice storyteller</p>
                 </div>
                 <div class="header-right">
                     <select id="voice-gender"
-                        style="margin-right: 16px; padding: 6px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 13px; font-weight: 600; color: #374151; background: white; cursor: pointer;">
-                        <option value="en-US-natalie">Female Voice</option>
-                        <option value="en-US-matthew">Male Voice</option>
+                        style="margin-right: 16px; padding: 6px 12px; border: 2px solid rgba(139, 92, 246, 0.3); border-radius: 8px; font-size: 13px; font-weight: 600; color: #4c1d95; background: rgba(255,255,255,0.9); cursor: pointer;">
+                        <optgroup label="🇺🇸 English">
+                            <option value="en-US-natalie">English - Female</option>
+                            <option value="en-US-matthew">English - Male</option>
+                        </optgroup>
+                        <optgroup label="🇮🇳 Hindi">
+                            <option value="hi-IN-arohi">Hindi - Female (Arohi)</option>
+                            <option value="hi-IN-aarav">Hindi - Male (Aarav)</option>
+                        </optgroup>
                     </select>
                     <div class="connection-status">
                         <span id="status-dot" class="status-dot"></span>
@@ -86,35 +106,37 @@
                 <div class="chat-area">
                     <div id="messages" class="messages-container">
                         <div class="welcome-message">
-                            <div class="welcome-icon">👨‍🍳</div>
-                            <h2>Welcome to CulineAI!</h2>
-                            <p>Ask me about recipes, cooking tips, techniques, and more. Use your voice or type below!
-                            </p>
+                            <div class="welcome-icon">📚</div>
+                            <h2>Welcome to StoryWeaver!</h2>
+                            <p>I'm your personal storyteller. Ask me to tell you any kind of story - adventures, mysteries, fairy tales, or anything your imagination desires!</p>
                             <div class="welcome-features">
                                 <div class="feature">
                                     <span>🎤</span>
                                     <p>Voice Input</p>
                                 </div>
                                 <div class="feature">
-                                    <span>⌨️</span>
-                                    <p>Text Input</p>
+                                    <span>🗣️</span>
+                                    <p>Voice Narration</p>
                                 </div>
                                 <div class="feature">
-                                    <span>🎯</span>
-                                    <p>Quick Recipes</p>
+                                    <span>✨</span>
+                                    <p>Interactive Stories</p>
                                 </div>
+                            </div>
+                            <div class="story-prompt">
+                                <p>Try saying: <em>"Tell me a story about a dragon who learns to fly"</em></p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Right Sidebar - Chat History -->
+                <!-- Right Sidebar - Story History -->
                 <aside class="chat-history-sidebar">
                     <div class="history-header">
-                        <h3>📜 Chat History</h3>
+                        <h3>📜 Story History</h3>
                     </div>
                     <div id="chat-history" class="history-list">
-                        <p class="empty-history">No messages yet</p>
+                        <p class="empty-history">No stories yet... Let's begin!</p>
                     </div>
                 </aside>
             </div>
@@ -139,7 +161,7 @@
                     </div>
 
                     <div class="input-group">
-                        <input type="text" id="text-input" class="text-input" placeholder="Ask a cooking question..."
+                        <input type="text" id="text-input" class="text-input" placeholder="Tell me a story about..."
                             autocomplete="off" />
                         <button id="send-button" class="send-btn">
                             <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">

@@ -1,6 +1,6 @@
 """
 main.py
-Flask-based Voice Cooking Assistant
+Flask-based Interactive Voice Storyteller
 Serves HTML templates and handles WebSocket for real-time audio streaming
 """
 
@@ -120,7 +120,7 @@ def on_transcript_received(transcript: str, formatted: bool, metadata: dict):
 
         if not response or len(response.strip()) == 0:
             logger.error("Empty response from LLM!")
-            response = "I didn't quite understand that. Could you rephrase your question?"
+            response = "Hmm, I lost my train of thought there. Could you tell me what kind of story you'd like to hear?"
 
         conversation_state.append_assistant(response)
 
@@ -153,7 +153,7 @@ def on_transcript_received(transcript: str, formatted: bool, metadata: dict):
         logger.exception("=" * 50)
         logger.exception(f"CRITICAL ERROR processing transcript: {e}")
         logger.exception("=" * 50)
-        error_msg = "Sorry, I had trouble with that. Could you try again?"
+        error_msg = "Oh dear, I stumbled over my words! Let's try that again - what would you like to hear?"
         socketio.emit('assistant_reply', {'text': error_msg})
 
 
@@ -174,7 +174,7 @@ def serve_audio(filename):
 @app.route('/health')
 def health():
     """Health check endpoint"""
-    return jsonify({'status': 'healthy', 'message': 'Flask Voice Assistant is running'})
+    return jsonify({'status': 'healthy', 'message': 'StoryWeaver Voice Storyteller is running'})
 
 
 # ==================== SocketIO Events ====================
@@ -260,7 +260,7 @@ def handle_set_voice(data):
 # ==================== Main ====================
 
 if __name__ == '__main__':
-    logger.info("Starting Flask Voice Cooking Assistant...")
+    logger.info("Starting StoryWeaver - Interactive Voice Storyteller...")
     logger.info("Server will be available at http://localhost:5000")
     
     socketio.run(

@@ -1,5 +1,5 @@
-// Flask-SocketIO Voice Assistant Client
-// ======================================
+// StoryWeaver - Interactive Voice Storyteller Client
+// ==================================================
 
 class VoiceAssistant {
     constructor() {
@@ -36,8 +36,6 @@ class VoiceAssistant {
 
         console.log('✓ Elements initialized');
     }
-
-    // setupEventListeners moved to later in the class to avoid duplication
 
     connectSocket() {
         console.log('Initializing Socket.IO connection...');
@@ -109,11 +107,11 @@ class VoiceAssistant {
             });
         }
 
-        // Quick action buttons
+        // Quick action buttons (Story ideas)
         document.querySelectorAll('.action-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const text = btn.dataset.text;
-                console.log('Quick action clicked:', text);
+                console.log('Story idea clicked:', text);
                 this.socket.emit('user_message', { text });
             });
         });
@@ -191,7 +189,7 @@ class VoiceAssistant {
             this.isRecording = true;
 
             this.micButton.classList.add('recording');
-            this.micStatus.textContent = 'Recording... Click to stop';
+            this.micStatus.textContent = '🔴 Recording... Click to stop';
             this.updateStatus('Recording', true, 'recording');
             this.animateWaveform();
 
@@ -216,7 +214,7 @@ class VoiceAssistant {
 
         this.isRecording = false;
         this.micButton.classList.remove('recording');
-        this.micStatus.textContent = 'Click to start recording';
+        this.micStatus.textContent = '🎤 Click to speak';
         this.updateStatus('Connected', true);
         cancelAnimationFrame(this.waveformAnimation);
         this.drawIdleWaveform();
@@ -264,7 +262,7 @@ class VoiceAssistant {
         const contentDiv = document.createElement('div');
         contentDiv.className = 'message-content';
 
-        // Parse Markdown for assistant messages
+        // Parse Markdown for assistant messages (story content)
         if (sender === 'assistant') {
             // Configure marked options
             if (typeof marked !== 'undefined') {
@@ -276,29 +274,17 @@ class VoiceAssistant {
                 // Parse Markdown
                 contentDiv.innerHTML = marked.parse(text);
 
-                // Add custom styling for recipe sections
+                // Add custom styling for story sections
                 const headers = contentDiv.querySelectorAll('strong');
                 headers.forEach(header => {
                     const headerText = header.textContent.toLowerCase();
 
-                    if (headerText.includes('ingredient')) {
-                        header.innerHTML = '🛒 ' + header.textContent;
-                        header.classList.add('section-header', 'ingredients-header');
-
-                        // Style the list after the header
-                        let next = header.parentElement.nextElementSibling;
-                        if (next && next.tagName === 'UL') {
-                            next.classList.add('ingredients-list');
-                        }
-                    } else if (headerText.includes('step') || headerText.includes('instruction')) {
-                        header.innerHTML = '👩‍🍳 ' + header.textContent;
-                        header.classList.add('section-header', 'steps-header');
-
-                        // Style the list after the header
-                        let next = header.parentElement.nextElementSibling;
-                        if (next && next.tagName === 'OL') {
-                            next.classList.add('steps-list');
-                        }
+                    if (headerText.includes('once upon') || headerText.includes('chapter')) {
+                        header.innerHTML = '📖 ' + header.textContent;
+                        header.classList.add('section-header', 'story-start');
+                    } else if (headerText.includes('the end') || headerText.includes('happily')) {
+                        header.innerHTML = '✨ ' + header.textContent;
+                        header.classList.add('section-header', 'story-end');
                     }
                 });
             } else {
@@ -334,7 +320,7 @@ class VoiceAssistant {
         const height = canvas.height;
 
         ctx.clearRect(0, 0, width, height);
-        ctx.fillStyle = '#e9ecef';
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.3)';
 
         const barCount = 40;
         const barWidth = width / barCount - 2;
@@ -363,7 +349,13 @@ class VoiceAssistant {
             this.analyser.getByteTimeDomainData(dataArray);
 
             ctx.clearRect(0, 0, width, height);
-            ctx.fillStyle = '#667eea';
+            
+            // Purple gradient for waveform
+            const gradient = ctx.createLinearGradient(0, 0, width, 0);
+            gradient.addColorStop(0, '#8b5cf6');
+            gradient.addColorStop(0.5, '#a78bfa');
+            gradient.addColorStop(1, '#fbbf24');
+            ctx.fillStyle = gradient;
 
             const barCount = 40;
             const barWidth = width / barCount - 2;
